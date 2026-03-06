@@ -5,11 +5,14 @@ import { updateResponse } from "../services/queryService";
 function ResponseBox({ query }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [aiData, setAiData] = useState(null);
 
   useEffect(() => {
     if (query) {
-      const suggestion = generateSuggestion(query.message);
-      setDraft(suggestion);
+      // Get keyword-based suggestion
+      const result = generateSuggestion(query.message);
+      setDraft(result.reply);
+      setAiData(result.meta);
     }
   }, [query]);
 
@@ -19,7 +22,7 @@ function ResponseBox({ query }) {
       await updateResponse(query.id, draft);
       alert("Response sent successfully!");
     } catch (error) {
-      console.error("Error sending response:", error);
+      console.error("Error:", error);
     } finally {
       setSending(false);
     }
@@ -41,24 +44,35 @@ function ResponseBox({ query }) {
   return (
     <div className="response-box">
       <h3>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-          <path d="M2 17l10 5 10-5"/>
-          <path d="M2 12l10 5 10-5"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="20" height="20">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
-        AI Suggested Response
+        Suggested Response
       </h3>
-      
+
+      {aiData && (
+        <div className="ai-meta">
+          <span className="ai-category">{aiData.category}</span>
+          <span className="ai-confidence">{aiData.confidence}%</span>
+        </div>
+      )}
+
       <div className="query-details">
         <p><strong>Patient:</strong> {query.name}</p>
         <p><strong>Query:</strong> {query.message}</p>
       </div>
 
+      {aiData?.guideline && (
+        <div className="guideline-box">
+          <strong>Guideline:</strong> {aiData.guideline}
+        </div>
+      )}
+
       <textarea
-        rows="6"
+        rows="5"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Edit the suggested response..."
+        placeholder="Edit the response..."
       />
 
       <button onClick={sendResponse} disabled={sending}>

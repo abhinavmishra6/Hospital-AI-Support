@@ -1,8 +1,30 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import QueryForm from "../components/QueryForm";
+import { getQueriesByName } from "../services/queryService";
 
 function PatientDashboard() {
+  const [searchName, setSearchName] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!searchName.trim()) return;
+
+    setSearching(true);
+    setSearched(true);
+    try {
+      const results = await getQueriesByName(searchName.trim());
+      setSearchResults(results);
+    } catch (error) {
+      console.error("Error searching:", error);
+    } finally {
+      setSearching(false);
+    }
+  };
+
   return (
     <div className="patient-dashboard">
       <header className="patient-header">
@@ -35,14 +57,67 @@ function PatientDashboard() {
           <QueryForm />
         </div>
 
+        {/* Response Lookup Section */}
+        <div className="response-lookup-container">
+          <h2>Check Your Response</h2>
+          <p className="lookup-subtitle">Enter your name to view your query responses</p>
+          
+          <form onSubmit={handleSearch} className="search-form">
+            <input
+              type="text"
+              placeholder="Enter your name"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+              required
+            />
+            <button type="submit" disabled={searching}>
+              {searching ? "Searching..." : "Search"}
+            </button>
+          </form>
+
+          {searched && (
+            <div className="search-results">
+              {searchResults.length === 0 ? (
+                <div className="no-results">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  <p>No queries found for "{searchName}"</p>
+                </div>
+              ) : (
+                searchResults.map((result) => (
+                  <div key={result.id} className="result-card">
+                    <div className="result-header">
+                      <span className={`status-badge ${result.status}`}>
+                        {result.status === "resolved" ? "✓ Resolved" : "⏳ Pending"}
+                      </span>
+                    </div>
+                    <div className="result-body">
+                      <p><strong>Your Query:</strong> {result.message}</p>
+                      {result.response && (
+                        <div className="response-content">
+                          <strong>Doctor's Response:</strong>
+                          <p>{result.response}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="info-cards">
           <div className="info-card">
             <div className="card-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-              <line x1="16" y1="2" x2="16" y2="6"/>
-              <line x1="8" y1="2" x2="8" y2="6"/>
-              <line x1="3" y1="10" x2="21" y2="10"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
             </div>
             <h3>Appointments</h3>
